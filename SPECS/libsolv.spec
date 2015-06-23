@@ -1,4 +1,4 @@
-%global gitrev 12af31a403d975552cb9131240ea2271bff496d5
+%global gitrev 12af31a
 %{!?ruby_vendorarch: %global ruby_vendorarch %(ruby -rrbconfig -e 'puts RbConfig::CONFIG["vendorarchdir"] ')}
 %filter_provides_in %{perl_vendorarch}/.*\.so$
 %filter_provides_in %{python_sitearch}/.*\.so$
@@ -7,15 +7,16 @@
 
 Name:		libsolv
 Version:	0.6.4
-Release:	4%{?dist}
+Release:	45.atomic.0%{?dist}
 License:	BSD
 Url:		https://github.com/openSUSE/libsolv
-Source:		https://github.com/openSUSE/%{name}/archive/%{gitrev}/%{name}-%{gitrev}.tar.gz
-Patch0:		libsolv-rubyinclude.patch
+# git clone https://github.com/openSUSE/libsolv.git
+# git archive %{gitrev} --prefix=libsolv/ | xz > libsolv-%{gitrev}.tar.xz
+Source:		libsolv-%{gitrev}.tar.xz
 Group:		Development/Libraries
 Summary:	Package dependency solver
 BuildRequires:	cmake libdb-devel expat-devel rpm-devel zlib-devel
-BuildRequires:	swig perl perl-devel ruby ruby-devel python2-devel
+BuildRequires:	swig perl-devel python2-devel
 BuildRequires:  xz-devel
 %description
 A free package dependency solver using a satisfiability algorithm. The
@@ -51,49 +52,27 @@ Package dependency solver tools.
 Summary:	Applications demoing the libsolv library
 Group:		Development/Libraries
 Requires:	curl gnupg2
-Requires:	libsolv%{?_isa} = %{version}-%{release}
 
 %description demo
 Applications demoing the libsolv library.
-
-%package -n ruby-solv
-Summary:	Ruby bindings for the libsolv library
-Group:		Development/Languages
-Requires:	libsolv%{?_isa} = %{version}-%{release}
-
-%description -n ruby-solv
-Ruby bindings for sat solver.
 
 %package -n python-solv
 Summary:	Python bindings for the libsolv library
 Group:		Development/Languages
 Requires:	python
-Requires:	libsolv%{?_isa} = %{version}-%{release}
 
 %description -n python-solv
 Python bindings for sat solver.
 
-%package -n perl-solv
-Summary:	Perl bindings for the libsolv library
-Group:		Development/Languages
-Requires:	perl
-Requires:	libsolv%{?_isa} = %{version}-%{release}
-
-%description -n perl-solv
-Perl bindings for sat solver.
-
 %prep
-%setup -q -n %{name}-%{gitrev}
-%patch0 -p1 -b .rubyinclude
+%setup -q -n libsolv
 
 %check
 make ARGS="-V" test
 
 %build
 %cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-       -DENABLE_PERL=1 \
        -DENABLE_PYTHON=1 \
-       -DENABLE_RUBY=1 \
        -DUSE_VENDORDIRS=1 \
        -DFEDORA=1 \
        -DENABLE_DEBIAN=1 \
@@ -142,28 +121,28 @@ rm $RPM_BUILD_ROOT/usr/bin/testsolv
 %files demo
 %_bindir/solv
 
-%files -n perl-solv
-%doc examples/p5solv
-%{perl_vendorarch}/*
-
-%files -n ruby-solv
-%doc examples/rbsolv
-%{ruby_vendorarch}/*
-
 %files -n python-solv
 %doc examples/pysolv
 %{python_sitearch}/*
 
 %changelog
+* Mon May 18 2015 Colin Walters <walters@redhat.com> - 0.6.4-45.atomic.0
+- Drop unused patch
 
-* Thu Jan 15 2015 Radek Holý <rholy@redhat.com> - 0.6.4-4
-- Add explicit requires on libsolv to the subpackages.
+* Mon May 18 2015 Colin Walters <walters@redhat.com> - 0.6.4-43.atomic.0
+- Increase RPM revision arbitrarily to be newer than an internal candidate build
+  to avoid hitting process issues.
 
-* Tue Dec 9 2014 Radek Holý <rholy@redhat.com> - 0.6.4-3
-- Make the spec file compatible with GitHub packaging guideliness.
+* Thu May 14 2015 Colin Walters <walters@redhat.com>
+- Rebase to current EPEL7: http://pkgs.fedoraproject.org/cgit/libsolv.git/commit/?h=epel7&id=1b7c9c6efd2098cf6747b96f70b7472f1888ea9d
 
-* Wed Sep 3 2014 Aleš Kozumplík <akozumpl@redhat.com> - 0.6.4-2
-- Rebase to upstream 12af31a
+* Fri Dec 19 2014 Colin Walters <walters@redhat.com> - 0.4.1-5.atomic.3gitbcedc98
+- Rebuild for 7.1
+
+* Tue Jun 24 2014 Colin Walters <walters@redhat.com>
+- Drop off ruby and perl bindings; nothing uses them
+  This was breaking repoclosure as perl-solv required a Python
+  module not in mainline RHEL7.
 
 * Mon Dec 16 2013 Aleš Kozumplík <akozumpl@redhat.com> - 0.4.1-1.gitbcedc98
 - Rebase upstream bcedc98

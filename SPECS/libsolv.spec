@@ -41,8 +41,8 @@
 #global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           lib%{libname}
-Version:        0.6.35
-Release:        6%{?commit:.git.%{commitnum}.%{?shortcommit}}%{?dist}
+Version:        0.7.4
+Release:        3%{?commit:.git.%{commitnum}.%{?shortcommit}}%{?dist}
 Summary:        Package dependency solver
 
 License:        BSD
@@ -52,12 +52,11 @@ Source:         %{url}/archive/%{commit}/%{name}-%{shortcommit}.tar.gz
 %else
 Source:         %{url}/archive/%{version}/%{name}-%{version}.tar.gz
 %endif
-Patch0:         0001-Make-sure-that-targeted-updates-dont-do-reinstalls.patch
-Patch1:         0002-Fix-memory-leaks-memory-access.patch
-Patch2:         0003-Fix-off-by-one-error-in-the-oneof-parsing-code.patch
-Patch3:         0004-Do-not-disable-infarch-rules-when-they-dont-conflict-with-the-job.patch
-Patch4:         0005-Add-testcase-for-last-commit.patch
-Patch5:         0006-Add-support-for-modular-updateinfoxml-data.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1677583
+Patch0:         0001-Not-considered-excluded-packages-as-a-best-candidate.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1630300
+Patch1:         0002-Add-support-for-computing-hashes-using-OpenSSL.patch
+Patch2:         0003-Use-OpenSSL-for-computing-hashes-by-default.patch
 
 BuildRequires:  cmake
 BuildRequires:  gcc-c++
@@ -66,6 +65,8 @@ BuildRequires:  pkgconfig(rpm)
 BuildRequires:  zlib-devel
 # -DWITH_LIBXML2=ON
 BuildRequires:  libxml2-devel
+# -DWITH_OPENSSL=ON
+BuildRequires:  pkgconfig(openssl)
 # -DENABLE_LZMA_COMPRESSION=ON
 BuildRequires:  xz-devel
 # -DENABLE_BZIP2_COMPRESSION=ON
@@ -179,6 +180,7 @@ Python 3 version.
   %{?with_appdata:-DENABLE_APPDATA=ON}          \
   -DUSE_VENDORDIRS=ON                           \
   -DWITH_LIBXML2=ON                             \
+  -DWITH_OPENSSL=ON                             \
   -DENABLE_LZMA_COMPRESSION=ON                  \
   -DENABLE_BZIP2_COMPRESSION=ON                 \
   %{?with_helix_repo:-DENABLE_HELIXREPO=ON}     \
@@ -296,6 +298,50 @@ Python 3 version.
 %endif
 
 %changelog
+* Tue Jun 11 2019 Pavla Kratochvilova <pkratoch@redhat.org> - 0.7.4-3
+- Backport patches: Use OpenSSL for computing hashes (RhBug:1630300)
+
+* Wed May 29 2019 Pavla Kratochvilova <pkratoch@redhat.org> - 0.7.4-2
+- Backport patch: Not considered excluded packages as a best candidate (RhBug:1677583)
+
+* Fri Apr 26 2019 Pavla Kratochvilova <pkratoch@redhat.org> - 0.7.4-1
+- soname bump to "1"
+- incompatible API changes:
+  * bindings: Selection.flags is now an attribute
+  * repodata_lookup_num now works like the other lookup_num functions
+- new functions:
+  * selection_make_matchsolvable
+  * selection_make_matchsolvablelist
+  * pool_whatmatchessolvable
+  * repodata_search_arrayelement
+  * repodata_lookup_kv_uninternalized
+  * repodata_search_uninternalized
+  * repodata_translate_dir
+- new repowriter interface to write solv files allowing better
+  control over what gets written
+- support for filtered file lists with a custom filter
+- dropped support of (since a long time unused) REPOKEY_TYPE_U32
+- selected bug fixes:
+  * fix nasty off-by-one error in repo_write
+  * do not autouninstall packages because of forcebest updates
+  * fixed a couple of null pointer derefs and potential memory
+    leaks
+  * made disfavoring recommended packages work if strong recommends
+    is enabled
+  * no longer disable infarch rules when they don't conflict with
+    the job
+  * repo_add_rpmdb: do not copy bad solvables from the old solv file
+  * fix cleandeps updates not updating all packages
+- new features:
+  * support rpm's new '^' version separator
+  * support set/get_considered_list in bindings
+  * new experimental SOLVER_FLAG_ONLY_NAMESPACE_RECOMMENDED flag
+  * do favor evaluation before pruning allowing to (dis)favor
+    specific package versions
+  * bindings: support pool.matchsolvable(), pool.whatmatchessolvable()
+    pool.best_solvables() and selection.matchsolvable()
+  * experimental DISTTYPE_CONDA and REL_CONDA support
+
 * Fri Feb 08 2019 Jaroslav Mracek <jmracek@redhat.com> - 0.6.35-6
 - Backport patch to add support for modular updateinfoxml data
 

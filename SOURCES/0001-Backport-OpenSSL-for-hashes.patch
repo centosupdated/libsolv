@@ -1,28 +1,31 @@
-From d053217223eff6e329da84b4d2e0c73d95e1a00f Mon Sep 17 00:00:00 2001
+From fc1fe251a565423327faad91b9341b1344334456 Mon Sep 17 00:00:00 2001
 From: Jaroslav Rohel <jrohel@redhat.com>
-Date: Thu, 28 Mar 2019 12:56:08 +0100
-Subject: [PATCH] Add support for computing hashes using OpenSSL
+Date: Fri, 25 Oct 2019 14:33:22 +0200
+Subject: [PATCH 1/2] Add support for computing hashes using OpenSSL
 
+It adds WITH_OPENSSL build option.
+If it is ON, OpenSSL will be used instead of internal implementation
+of computing hashes (MD5, SHA1, SHA224, SHA256, SHA384, SHA512).
 ---
  CMakeLists.txt       | 11 ++++++++++-
- src/CMakeLists.txt   | 15 ++++++++++-----
+ src/CMakeLists.txt   | 16 +++++++++++-----
  src/chksum.c         | 32 ++++++++++++++++++++++++++++++++
  tools/CMakeLists.txt |  2 +-
- 4 files changed, 53 insertions(+), 7 deletions(-)
+ 4 files changed, 54 insertions(+), 7 deletions(-)
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index ab385f1..b2a0b72 100644
+index b39fd991..33ce8047 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -38,6 +38,7 @@ OPTION (ENABLE_ZSTD_COMPRESSION "Build with zstd compression support?" OFF)
- OPTION (ENABLE_ZCHUNK_COMPRESSION "Build with zchunk compression support?" OFF)
+@@ -39,6 +39,7 @@ OPTION (ENABLE_ZCHUNK_COMPRESSION "Build with zchunk compression support?" OFF)
  OPTION (WITH_SYSTEM_ZCHUNK "Use system zchunk library?" OFF)
  OPTION (WITH_LIBXML2  "Build with libxml2 instead of libexpat?" OFF)
+ OPTION (WITHOUT_COOKIEOPEN "Disable the use of stdio cookie opens?" OFF)
 +OPTION (WITH_OPENSSL "Use OpenSSL instead of internal implementation of hashes?" OFF)
  
- # Library
- IF (DEFINED LIB)
-@@ -177,6 +178,11 @@ INCLUDE_DIRECTORIES (${EXPAT_INCLUDE_DIRS})
+ include (GNUInstallDirs)
+ message (STATUS "Libraries will be installed in ${CMAKE_INSTALL_FULL_LIBDIR}")
+@@ -160,6 +161,11 @@ INCLUDE_DIRECTORIES (${EXPAT_INCLUDE_DIRS})
  ENDIF (WITH_LIBXML2 )
  ENDIF (ENABLE_RPMMD OR ENABLE_SUSEREPO OR ENABLE_APPDATA OR ENABLE_COMPS OR ENABLE_HELIXREPO OR ENABLE_MDKREPO)
  
@@ -34,16 +37,16 @@ index ab385f1..b2a0b72 100644
  IF (ENABLE_ZLIB_COMPRESSION)
  FIND_PACKAGE (ZLIB REQUIRED)
  INCLUDE_DIRECTORIES (${ZLIB_INCLUDE_DIRS})
-@@ -287,7 +293,7 @@ ENDIF (${CMAKE_MAJOR_VERSION} GREATER 2)
+@@ -270,7 +276,7 @@ ENDIF (${CMAKE_MAJOR_VERSION} GREATER 2)
  
  # should create config.h with #cmakedefine instead...
  FOREACH (VAR HAVE_STRCHRNUL HAVE_FOPENCOOKIE HAVE_FUNOPEN WORDS_BIGENDIAN
--  HAVE_RPM_DB_H HAVE_PGPDIGGETPARAMS WITH_LIBXML2 )
-+  HAVE_RPM_DB_H HAVE_PGPDIGGETPARAMS WITH_LIBXML2 WITH_OPENSSL)
+-  HAVE_RPM_DB_H HAVE_PGPDIGGETPARAMS WITH_LIBXML2 WITHOUT_COOKIEOPEN)
++  HAVE_RPM_DB_H HAVE_PGPDIGGETPARAMS WITH_LIBXML2 WITHOUT_COOKIEOPEN WITH_OPENSSL)
    IF(${VAR})
      ADD_DEFINITIONS (-D${VAR}=1)
      SET (SWIG_FLAGS ${SWIG_FLAGS} -D${VAR})
-@@ -419,6 +425,9 @@ ENDIF (ENABLE_ZSTD_COMPRESSION)
+@@ -407,6 +413,9 @@ ENDIF (ENABLE_ZSTD_COMPRESSION)
  IF (WITH_SYSTEM_ZCHUNK)
  SET (SYSTEM_LIBRARIES ${SYSTEM_LIBRARIES} ${ZCHUNK_LIBRARIES})
  ENDIF (WITH_SYSTEM_ZCHUNK)
@@ -54,7 +57,7 @@ index ab385f1..b2a0b72 100644
  SET (SYSTEM_LIBRARIES ${RPMDB_LIBRARY} ${SYSTEM_LIBRARIES})
  ENDIF (ENABLE_RPMDB)
 diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
-index be487a7..fc3092a 100644
+index 6abb3adb..d356c7d6 100644
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
 @@ -18,9 +18,8 @@ SET (libsolv_SRCS
@@ -69,15 +72,14 @@ index be487a7..fc3092a 100644
  
  SET (libsolv_HEADERS
      bitmap.h evr.h hash.h policy.h poolarch.h poolvendor.h pool.h
-@@ -33,16 +32,22 @@ IF (ENABLE_CONDA)
-     SET (libsolv_SRCS ${libsolv_SRCS} conda.c)
- ENDIF (ENABLE_CONDA)
+@@ -43,14 +42,21 @@ IF (WIN32)
+     LIST (APPEND libsolv_SRCS ${WIN32_COMPAT_SOURCES})
+ ENDIF (WIN32)
  
 +IF (NOT WITH_OPENSSL)
 +  SET (libsolv_SRCS ${libsolv_SRCS} md5.c sha1.c sha2.c)
 +ENDIF (NOT WITH_OPENSSL)
- 
- SET (CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fPIC")
++
  IF (HAVE_LINKER_VERSION_SCRIPT)
  SET (CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} ${LINK_FLAGS} -Wl,--version-script=${CMAKE_SOURCE_DIR}/src/libsolv.ver")
  ENDIF (HAVE_LINKER_VERSION_SCRIPT)
@@ -95,7 +97,7 @@ index be487a7..fc3092a 100644
  
  SET_TARGET_PROPERTIES(libsolv PROPERTIES OUTPUT_NAME "solv")
 diff --git a/src/chksum.c b/src/chksum.c
-index df46145..d7b39e8 100644
+index 1f8ab471..9189b744 100644
 --- a/src/chksum.c
 +++ b/src/chksum.c
 @@ -15,10 +15,42 @@
@@ -138,15 +140,15 @@ index df46145..d7b39e8 100644
  
 +#endif
 +
- struct s_Chksum {
-   Id type;
-   int done;
+ #ifdef _WIN32
+   #include "strfncs.h"
+ #endif
 diff --git a/tools/CMakeLists.txt b/tools/CMakeLists.txt
-index 802dc50..b1f6c7a 100644
+index f19030eb..d477e195 100644
 --- a/tools/CMakeLists.txt
 +++ b/tools/CMakeLists.txt
-@@ -99,7 +99,7 @@ SET (tools_list ${tools_list} appdata2solv)
- ENDIF (ENABLE_APPDATA)
+@@ -116,7 +116,7 @@ SET(tools_list ${tools_list} repo2solv)
+ ENDIF (NOT WIN32)
  
  ADD_EXECUTABLE (dumpsolv dumpsolv.c )
 -TARGET_LINK_LIBRARIES (dumpsolv libsolv)
@@ -154,6 +156,28 @@ index 802dc50..b1f6c7a 100644
  
  ADD_EXECUTABLE (mergesolv mergesolv.c )
  TARGET_LINK_LIBRARIES (mergesolv toolstuff libsolvext libsolv ${SYSTEM_LIBRARIES})
---
-libgit2 0.27.8
 
+From ef403d41780fb2bac1df40cbb7a55967e8206127 Mon Sep 17 00:00:00 2001
+From: Jaroslav Rohel <jrohel@redhat.com>
+Date: Tue, 9 Apr 2019 10:20:16 +0200
+Subject: [PATCH 2/2] Use OpenSSL for computing hashes by default
+
+It simplifies backporting to downstream, because
+it does not need to change the .spec file for using OpenSSL.
+---
+ CMakeLists.txt | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 33ce8047..5d1d6daf 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -39,7 +39,7 @@ OPTION (ENABLE_ZCHUNK_COMPRESSION "Build with zchunk compression support?" OFF)
+ OPTION (WITH_SYSTEM_ZCHUNK "Use system zchunk library?" OFF)
+ OPTION (WITH_LIBXML2  "Build with libxml2 instead of libexpat?" OFF)
+ OPTION (WITHOUT_COOKIEOPEN "Disable the use of stdio cookie opens?" OFF)
+-OPTION (WITH_OPENSSL "Use OpenSSL instead of internal implementation of hashes?" OFF)
++OPTION (WITH_OPENSSL "Use OpenSSL instead of internal implementation of hashes?" ON)
+ 
+ include (GNUInstallDirs)
+ message (STATUS "Libraries will be installed in ${CMAKE_INSTALL_FULL_LIBDIR}")

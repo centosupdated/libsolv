@@ -41,8 +41,8 @@
 #global shortcommit %(c=%{commit}; echo ${c:0:7})
 
 Name:           lib%{libname}
-Version:        0.7.4
-Release:        3%{?commit:.git.%{commitnum}.%{?shortcommit}}%{?dist}
+Version:        0.7.7
+Release:        1%{?commit:.git.%{commitnum}.%{?shortcommit}}%{?dist}
 Summary:        Package dependency solver
 
 License:        BSD
@@ -52,11 +52,8 @@ Source:         %{url}/archive/%{commit}/%{name}-%{shortcommit}.tar.gz
 %else
 Source:         %{url}/archive/%{version}/%{name}-%{version}.tar.gz
 %endif
-# https://bugzilla.redhat.com/show_bug.cgi?id=1677583
-Patch0:         0001-Not-considered-excluded-packages-as-a-best-candidate.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=1630300
-Patch1:         0002-Add-support-for-computing-hashes-using-OpenSSL.patch
-Patch2:         0003-Use-OpenSSL-for-computing-hashes-by-default.patch
+Patch1:         0001-Backport-OpenSSL-for-hashes.patch
 
 BuildRequires:  cmake
 BuildRequires:  gcc-c++
@@ -298,6 +295,27 @@ Python 3 version.
 %endif
 
 %changelog
+* Tue Jun 11 2019 Ales Matej <amatej@redhat.org> - 0.7.7-1
+- Update to 0.7.7
+- selected bug fixes:
+  * fix updating of too many packages in focusbest mode
+  * fix handling of disabled installed packages in distupgrade
+  * fix repository priority handling for multiversion packages
+  * better support of inverval deps in pool_match_dep()
+  * support src rpms that have non-empty provides
+  * fix favorq leaking between solver runs if the solver is reused
+  * fix SOLVER_FLAG_FOCUS_BEST updateing packages without reason
+  * be more correct with multiversion packages that obsolete their
+    own name
+  * allow building with swig-4.0.0
+  * lock jobs now take precedence over dup and forcebest jobs
+- new features
+  * new POOL_FLAG_WHATPROVIDESWITHDISABLED pool flag 
+  * bindings: add get_disabled_list() and set_disabled_list()
+  * bindings: add whatcontainsdep()
+  * bindings: make the selection filters return the self object
+  * MSVC compilation support
+
 * Tue Jun 11 2019 Pavla Kratochvilova <pkratoch@redhat.org> - 0.7.4-3
 - Backport patches: Use OpenSSL for computing hashes (RhBug:1630300)
 

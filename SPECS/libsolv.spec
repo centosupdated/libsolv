@@ -34,15 +34,16 @@
 %bcond_without arch_repo
 # For handling deb + rpm at the same time
 %bcond_without multi_semantics
+%bcond_without zstd
 %endif
 
 #global commitnum 2901
 #global commit 47fbaa2a0892866d30ec0e1b4c885532d0aca7b8
-#global shortcommit %(c=%{commit}; echo ${c:0:7})
+#global shortcommit %%(c=%%{commit}; echo ${c:0:7})
 
 Name:           lib%{libname}
-Version:        0.7.11
-Release:        1%{?commit:.git.%{commitnum}.%{?shortcommit}}%{?dist}
+Version:        0.7.16
+Release:        2%{?commit:.git.%{commitnum}.%{?shortcommit}}%{?dist}
 Summary:        Package dependency solver
 
 License:        BSD
@@ -53,7 +54,7 @@ Source:         %{url}/archive/%{commit}/%{name}-%{shortcommit}.tar.gz
 Source:         %{url}/archive/%{version}/%{name}-%{version}.tar.gz
 %endif
 # https://bugzilla.redhat.com/show_bug.cgi?id=1630300
-Patch1:         0001-Backport-OpenSSL-for-hashes.patch
+Patch1:         0001-Add-support-for-computing-hashes-using-OpenSSL.patch
 
 BuildRequires:  cmake
 BuildRequires:  gcc-c++
@@ -68,6 +69,8 @@ BuildRequires:  pkgconfig(openssl)
 BuildRequires:  xz-devel
 # -DENABLE_BZIP2_COMPRESSION=ON
 BuildRequires:  bzip2-devel
+# -DENABLE_ZSTD_COMPRESSION=ON
+BuildRequires:  libzstd-devel
 
 %description
 A free package dependency solver using a satisfiability algorithm. The
@@ -180,6 +183,7 @@ Python 3 version.
   -DWITH_OPENSSL=ON                             \
   -DENABLE_LZMA_COMPRESSION=ON                  \
   -DENABLE_BZIP2_COMPRESSION=ON                 \
+  -DENABLE_ZSTD_COMPRESSION=ON                  \
   %{?with_helix_repo:-DENABLE_HELIXREPO=ON}     \
   %{?with_suse_repo:-DENABLE_SUSEREPO=ON}       \
   %{?with_debian_repo:-DENABLE_DEBIAN=ON}       \
@@ -295,6 +299,39 @@ Python 3 version.
 %endif
 
 %changelog
+* Thu Jan 14 2021 Nicola Sella <nsella@redhat.com> - 0.7.16-2
+- Enable zstd compression in libsolv
+
+* Wed Nov 11 2020 Nicola Sella <nsella@redhat.com> - 0.7.16-1
+- Update to 0.7.16
+- selected bug fixes:
+  * make testcase_mangle_repo_names deal correctly with freed repos
+  [bnc#1177238]
+  * fix add_complex_recommends() selecting conflicted packages in
+    rare cases leading to crashes
+  * improve choicerule generation so that package updates are
+    prefered in more cases
+  * fix deduceq2addedmap clearing bits outside of the map
+  * conda: feature depriorization and fix startswith implementation
+  * Fix solvable swapping messing up idarrays
+  * fix ruleinfo of complex dependencies returning the wrong origin
+  * fix solv_zchunk decoding error if large chunks are used
+    [bnc#1159314]
+- new features
+  * new testcase_mangle_repo_names() function
+  * new solv_fmemopen() function
+  * Enable zstd compression support for sle15 and sle15-sp2
+  * Support blacklisted packages in solver_findproblemrule()
+    [bnc#1172135]
+  * Support rules with multiple negative literals in choice rule
+    generation
+  * build with -DENABLE_RPMDB_LIBRPM=1 on SUSE to support
+    multiple rpm database backends
+  * added two new function to make libzypp independent of the rpm
+    database format
+  * support conda constrains dependencies
+
+
 * Mon Apr 06 2020 Ales Matej <amatej@redhat.org> - 0.7.11-1
 - Update to 0.7.11
 - selected bug fixes:

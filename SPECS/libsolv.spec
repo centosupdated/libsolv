@@ -7,6 +7,7 @@
 %bcond_without appdata
 # Creates special prefixed "group:", "category:" pseudo-packages
 %bcond_without comps
+%bcond_without conda
 # For rich dependencies
 %bcond_without complex_deps
 %if 0%{?rhel}
@@ -35,8 +36,8 @@
 %define __cmake_switch(b:) %{expand:%%{?with_%{-b*}:ON}}%{expand:%%{!?with_%{-b*}:OFF}}
 
 Name:           lib%{libname}
-Version:        0.7.17
-Release:        2%{?commit:.git.%{commitnum}.%{?shortcommit}}%{?dist}
+Version:        0.7.19
+Release:        1%{?commit:.git.%{commitnum}.%{?shortcommit}}%{?dist}
 Summary:        Package dependency solver
 
 License:        BSD
@@ -48,6 +49,7 @@ Source:         %{url}/archive/%{version}/%{name}-%{version}.tar.gz
 %endif
 # https://bugzilla.redhat.com/show_bug.cgi?id=1630300
 Patch1:         0001-Add-support-for-computing-hashes-using-OpenSSL.patch
+Patch2:         0002-Fix-Memory-leaks-in-SWIG-generated-code-for-Python.patch
 
 BuildRequires:  cmake
 BuildRequires:  gcc-c++
@@ -95,7 +97,7 @@ Development files for %{name}.
 Summary:        Package dependency solver tools
 Requires:       %{name}%{?_isa} = %{version}-%{release}
 # repo2solv dependencies. Used as execl()
-Requires:       %{_bindir}/find
+Requires:       /usr/bin/find
 
 %description tools
 Package dependency solver tools.
@@ -104,8 +106,8 @@ Package dependency solver tools.
 Summary:        Applications demoing the %{name} library
 Requires:       %{name}%{?_isa} = %{version}-%{release}
 # solv dependencies. Used as execlp() and system()
-Requires:       %{_bindir}/curl
-Requires:       %{_bindir}/gpg2
+Requires:       /usr/bin/curl
+Requires:       /usr/bin/gpg2
 
 %description demo
 Applications demoing the %{name} library.
@@ -176,6 +178,7 @@ Python 3 version.
   -DENABLE_ARCHREPO=%{__cmake_switch -b arch_repo}        \
   -DMULTI_SEMANTICS=%{__cmake_switch -b multi_semantics}  \
   -DENABLE_COMPLEX_DEPS=%{__cmake_switch -b complex_deps} \
+  -DENABLE_CONDA=%{__cmake_switch -b conda}               \
   -DENABLE_PERL=%{__cmake_switch -b perl_bindings}        \
   -DENABLE_RUBY=%{__cmake_switch -b ruby_bindings}        \
   -DENABLE_PYTHON=%{__cmake_switch -b python_bindings}    \
@@ -194,7 +197,7 @@ Python 3 version.
 # Python smoke test (not tested in %%ctest):
 export PYTHONPATH=%{buildroot}%{python3_sitearch}
 export LD_LIBRARY_PATH=%{buildroot}%{_libdir}
-%{python3} -c 'import solv'
+%python3 -c 'import solv'
 
 %files
 %license LICENSE*
@@ -249,6 +252,9 @@ export LD_LIBRARY_PATH=%{buildroot}%{_libdir}
 %if %{with suse_repo}
   %solv_tool susetags2solv
 %endif
+%if %{with conda}
+  %{_bindir}/conda2solv
+%endif
 
 %files demo
 %solv_tool solv
@@ -272,6 +278,13 @@ export LD_LIBRARY_PATH=%{buildroot}%{_libdir}
 %endif
 
 %changelog
+* Tue Jul 27 2021 Pavla Kratochvilova <pkratoch@redhat.org> - 0.7.19-1
+- Update to 0.7.19
+- repo_add_conda: add flag to skip v2 packages
+- fix rare segfault in resolve_jobrules() that could happen if new rules are learnt
+- fix error handling in solv_xfopen_fd()
+- fix memory leaks
+
 * Fri Apr 30 2021 Pavla Kratochvilova <pkratoch@redhat.org> - 0.7.17-2
 - Fix rpm dependency
 

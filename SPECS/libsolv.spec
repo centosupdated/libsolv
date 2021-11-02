@@ -43,7 +43,7 @@
 
 Name:           lib%{libname}
 Version:        0.7.16
-Release:        2%{?commit:.git.%{commitnum}.%{?shortcommit}}%{?dist}
+Release:        3%{?commit:.git.%{commitnum}.%{?shortcommit}}%{?dist}
 Summary:        Package dependency solver
 
 License:        BSD
@@ -55,6 +55,7 @@ Source:         %{url}/archive/%{version}/%{name}-%{version}.tar.gz
 %endif
 # https://bugzilla.redhat.com/show_bug.cgi?id=1630300
 Patch1:         0001-Add-support-for-computing-hashes-using-OpenSSL.patch
+Patch2:         0002-testcase_read-error-out-if-repos-are-added-or-the-system-is-changed-too-late.patch 
 
 BuildRequires:  cmake
 BuildRequires:  gcc-c++
@@ -299,6 +300,9 @@ Python 3 version.
 %endif
 
 %changelog
+* Mon Sep 27 2021 Pavla Kratochvilova <pkratoch@redhat.org> - 0.7.11-3
+- Backport patch: testcase_read: error out if repos are added or the system is changed too late
+
 * Thu Jan 14 2021 Nicola Sella <nsella@redhat.com> - 0.7.16-2
 - Enable zstd compression in libsolv
 

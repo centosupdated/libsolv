@@ -16,22 +16,21 @@
 %bcond_without arch_repo
 # For handling deb + rpm at the same time
 %bcond_without multi_semantics
-%bcond_without zchunk
+%bcond_with zchunk
 %bcond_without zstd
 
 %define __cmake_switch(b:) %[%{expand:%%{?with_%{-b*}}} ? "ON" : "OFF"]
 
 Name:           lib%{libname}
-Version:        0.7.19
-Release:        3%{?dist}
+Version:        0.7.20
+Release:        2%{?dist}
 Summary:        Package dependency solver
 
 License:        BSD
 URL:            https://github.com/openSUSE/libsolv
 Source:         %{url}/archive/%{version}/%{name}-%{version}.tar.gz
-Patch1:         0001-Fix-Memory-leaks-in-SWIG-generated-code-for-Python.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=1993126
-Patch2:         0002-Add-support-for-computing-hashes-using-OpenSSL.patch
+Patch1:         0001-Add-support-for-computing-hashes-using-OpenSSL.patch
 
 BuildRequires:  cmake
 BuildRequires:  gcc-c++
@@ -258,6 +257,17 @@ export LD_LIBRARY_PATH=%{buildroot}%{_libdir}
 %endif
 
 %changelog
+* Wed Nov 10 2021 Pavla Kratochvilova <pkratoch@redhat.com> - 0.7.20-2
+- Build without support of zchunk (RhBug:2021084)
+
+* Mon Oct 25 2021 Pavla Kratochvilova <pkratoch@redhat.com> - 0.7.20-1
+- Update to 0.7.20
+- new SOLVER_EXCLUDEFROMWEAK job to ignore pkgs for weak dependencies
+- support for environments in comps parser
+- fix misparsing of '&' in attributes with libxml2
+- choice rules: treat orphaned packages as newest
+- fix compatibility with Python 3.10
+
 * Thu Aug 12 2021 Pavla Kratochvilova <pkratoch@redhat.com> - 0.7.19-3
 - Use OpenSSL for computing hashes (RhBug:1993126)
 

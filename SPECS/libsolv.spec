@@ -36,8 +36,8 @@
 %define __cmake_switch(b:) %{expand:%%{?with_%{-b*}:ON}}%{expand:%%{!?with_%{-b*}:OFF}}
 
 Name:           lib%{libname}
-Version:        0.7.19
-Release:        1%{?commit:.git.%{commitnum}.%{?shortcommit}}%{?dist}
+Version:        0.7.20
+Release:        1%{?dist}
 Summary:        Package dependency solver
 
 License:        BSD
@@ -49,7 +49,6 @@ Source:         %{url}/archive/%{version}/%{name}-%{version}.tar.gz
 %endif
 # https://bugzilla.redhat.com/show_bug.cgi?id=1630300
 Patch1:         0001-Add-support-for-computing-hashes-using-OpenSSL.patch
-Patch2:         0002-Fix-Memory-leaks-in-SWIG-generated-code-for-Python.patch
 
 BuildRequires:  cmake
 BuildRequires:  gcc-c++
@@ -278,6 +277,14 @@ export LD_LIBRARY_PATH=%{buildroot}%{_libdir}
 %endif
 
 %changelog
+* Tue Nov 09 2021 Pavla Kratochvilova <pkratoch@redhat.com> - 0.7.20-1
+- Update to 0.7.20
+- new SOLVER_EXCLUDEFROMWEAK job to ignore pkgs for weak dependencies
+- support for environments in comps parser
+- fix misparsing of '&' in attributes with libxml2
+- choice rules: treat orphaned packages as newest
+- fix compatibility with Python 3.10
+
 * Tue Jul 27 2021 Pavla Kratochvilova <pkratoch@redhat.org> - 0.7.19-1
 - Update to 0.7.19
 - repo_add_conda: add flag to skip v2 packages

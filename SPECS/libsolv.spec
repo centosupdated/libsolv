@@ -37,7 +37,7 @@
 
 Name:           lib%{libname}
 Version:        0.7.20
-Release:        1%{?dist}
+Release:        3%{?dist}
 Summary:        Package dependency solver
 
 License:        BSD
@@ -49,6 +49,9 @@ Source:         %{url}/archive/%{version}/%{name}-%{version}.tar.gz
 %endif
 # https://bugzilla.redhat.com/show_bug.cgi?id=1630300
 Patch1:         0001-Add-support-for-computing-hashes-using-OpenSSL.patch
+Patch2:         0002-Add-support-for-storing-user-data-in-a-solv-file.patch
+Patch3:         0003-Improve-choice-rule-generation.patch
+Patch4:         0004-Allow-accessing-toolversion-at-runtime-and-increase-.patch
 
 BuildRequires:  cmake
 BuildRequires:  gcc-c++
@@ -277,6 +280,13 @@ export LD_LIBRARY_PATH=%{buildroot}%{_libdir}
 %endif
 
 %changelog
+* Thu May 05 2022 Lukas Hrazky <lhrazky@redhat.com> - 0.7.20-3
+- Allow accessing toolversion at runtime and increase it
+
+* Wed May 04 2022 Lukas Hrazky <lhrazky@redhat.com> - 0.7.20-2
+- Add support for storing user data in a solv file
+- Improve choice rule generation
+
 * Tue Nov 09 2021 Pavla Kratochvilova <pkratoch@redhat.com> - 0.7.20-1
 - Update to 0.7.20
 - new SOLVER_EXCLUDEFROMWEAK job to ignore pkgs for weak dependencies

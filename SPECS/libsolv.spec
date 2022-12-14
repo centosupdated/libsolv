@@ -37,7 +37,7 @@
 
 Name:           lib%{libname}
 Version:        0.7.20
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        Package dependency solver
 
 License:        BSD
@@ -50,8 +50,7 @@ Source:         %{url}/archive/%{version}/%{name}-%{version}.tar.gz
 # https://bugzilla.redhat.com/show_bug.cgi?id=1630300
 Patch1:         0001-Add-support-for-computing-hashes-using-OpenSSL.patch
 Patch2:         0002-Add-support-for-storing-user-data-in-a-solv-file.patch
-Patch3:         0003-Improve-choice-rule-generation.patch
-Patch4:         0004-Allow-accessing-toolversion-at-runtime-and-increase-.patch
+Patch3:         0003-Allow-accessing-toolversion-at-runtime-and-increase-.patch
 
 BuildRequires:  cmake
 BuildRequires:  gcc-c++
@@ -280,6 +279,9 @@ export LD_LIBRARY_PATH=%{buildroot}%{_libdir}
 %endif
 
 %changelog
+* Wed Dec 07 2022 Nicola Sella <nsella@redhat.com> - 0.7.20-4
+- Drop patch to fix pick of old build (RhBug:2150300,RhBug:2151551)
+
 * Thu May 05 2022 Lukas Hrazky <lhrazky@redhat.com> - 0.7.20-3
 - Allow accessing toolversion at runtime and increase it
 

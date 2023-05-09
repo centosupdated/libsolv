@@ -23,7 +23,7 @@
 
 Name:           lib%{libname}
 Version:        0.7.22
-Release:        1%{?dist}
+Release:        4%{?dist}
 Summary:        Package dependency solver
 
 License:        BSD
@@ -31,6 +31,9 @@ URL:            https://github.com/openSUSE/libsolv
 Source:         %{url}/archive/%{version}/%{name}-%{version}.tar.gz
 # https://bugzilla.redhat.com/show_bug.cgi?id=1993126
 Patch1:         0001-Add-support-for-computing-hashes-using-OpenSSL.patch
+Patch2:         0002-Revert-Improve-choice-rule-generation.patch
+Patch3:         0003-Revert-Add-complex_deps-requirement-to-choice1b-test.patch
+Patch4:         0004-Revert-Add-more-choicerules-tests.patch
 
 BuildRequires:  cmake
 BuildRequires:  gcc-c++
@@ -257,6 +260,15 @@ export LD_LIBRARY_PATH=%{buildroot}%{_libdir}
 %endif
 
 %changelog
+* Thu Dec 15 2022 Nicola Sella <nsella@redhat.com> - 0.7.22-4
+- Delete patch "Move OpenSSL functions" to fix ABI change
+
+* Wed Dec 07 2022 Nicola Sella <nsella@redhat.com> - 0.7.22-3
+- Revert choice rule generation to fix pick of old build (RhBug:2150300,RhBug:2151551)
+
+* Mon Oct 31 2022 Nicola Sella <nsella@redhat.com> - 0.7.22-2
+- Move OpenSSL functions to use 3.0 compatible API
+
 * Thu Apr 28 2022 Pavla Kratochvilova <pkratoch@redhat.com> - 0.7.22-1
 - Update to 0.7.22
 - support strict repository priorities new solver flag: SOLVER_FLAG_STRICT_REPO_PRIORITY

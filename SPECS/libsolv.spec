@@ -279,8 +279,8 @@ export LD_LIBRARY_PATH=%{buildroot}%{_libdir}
 %endif
 
 %changelog
-* Mon Dec 12 2022 Nicola Sella <nsella@redhat.com> - 0.7.20-4
-- Drop patch to fix pick of old build (RhBug:2151895)
+* Wed Dec 07 2022 Nicola Sella <nsella@redhat.com> - 0.7.20-4
+- Drop patch to fix pick of old build (RhBug:2150300,RhBug:2151551)
 
 * Thu May 05 2022 Lukas Hrazky <lhrazky@redhat.com> - 0.7.20-3
 - Allow accessing toolversion at runtime and increase it
